@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Cosmos Synth • Меркаба & Гипер-структуры</title>
+  <style>
+    :root {
+      --bg: #060912; --card: #0f1626; --card-alt: #161f36;
+      --border: rgba(245, 208, 97, 0.28); --gold: #f5d061;
+      --cyan: #4fd1c5; --violet: #a78bfa; --rose: #f472b6;
+      --emerald: #34d399; --text: #f3f4f6; --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 12px; display: flex; justify-content: center;
+    }
+    .app { max-width: 980px; width: 100%; display: flex; flex-direction: column; gap: 11px; }
+    .header {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 18px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .header h1 { font-size: 1.02rem; color: var(--gold); }
+    .header p { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .power-btn {
+      padding: 11px 24px; border-radius: 999px; border: 1px solid var(--gold);
+      background: rgba(245, 208, 97, 0.16); color: var(--gold);
+      font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .power-btn.active { background: var(--gold); color: #060912; }
+    .bar {
+      background: var(--card); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 11px 14px; display: flex;
+      flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .bar-header {
+      width: 100%; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px;
+    }
+    .bar-label { font-size: 0.78rem; color: var(--muted); }
+    .effective-hz { font-size: 0.84rem; font-weight: 700; color: var(--gold); }
+    .chip, .oct-btn, .shape-btn, .wave-btn, .seq-preset-btn, .delay-btn, .rhythm-btn {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(79, 209, 197, 0.35);
+      background: rgba(79, 209, 197, 0.08); color: var(--cyan); font-size: 0.75rem; cursor: pointer;
+    }
+    .chip.active, .delay-btn.active, .rhythm-btn.active { background: var(--cyan); color: #060912; font-weight: 700; }
+    .oct-btn { border-color: rgba(167, 139, 250, 0.38); background: rgba(167, 139, 250, 0.1); color: var(--violet); }
+    .oct-btn.active { background: var(--violet); color: #060912; font-weight: 700; }
+    .shape-btn { border-color: rgba(167, 139, 250, 0.28); background: rgba(167, 139, 250, 0.07); color: var(--text); }
+    .shape-btn.active { border-color: var(--gold); background: rgba(245, 208, 97, 0.22); color: var(--gold); font-weight: 700; }
+    .shape-btn.platonic { border-color: rgba(52, 211, 153, 0.35); }
+    .shape-btn.lattice  { border-color: rgba(244, 114, 182, 0.35); }
+    .shape-btn.sacred   { border-color: rgba(245, 208, 97, 0.35); }
+    .wave-btn { border-color: rgba(245, 208, 97, 0.32); background: rgba(245, 208, 97, 0.07); color: #fde68a; }
+    .wave-btn.active { background: var(--gold); border-color: var(--gold); color: #060912; font-weight: 700; }
+    .seq-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%; }
+    @media (max-width: 720px) { .seq-grid { grid-template-columns: repeat(4, 1fr); } }
+    .seq-step {
+      background: var(--card-alt); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px; padding: 7px 5px; display: flex; flex-direction: column;
+      align-items: center; gap: 5px; cursor: pointer;
+    }
+    .seq-step.current { border-color: var(--gold); background: rgba(245, 208, 97, 0.14); }
+    .step-num { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .seq-step.current .step-num { color: var(--gold); }
+    .step-select {
+      width: 100%; background: #0a0f1c; color: var(--text);
+      border: 1px solid rgba(79, 209, 197, 0.35); border-radius: 6px;
+      padding: 3px; font-size: 0.8rem; font-weight: 700; text-align: center;
+    }
+    .toggle-pill {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--cyan);
+      background: rgba(79, 209, 197, 0.12); color: var(--cyan);
+      font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .toggle-pill.active { background: var(--cyan); color: #060912; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    .box {
+      background: var(--card); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .box.bypassed { opacity: 0.52; }
+    .box-title {
+      font-size: 0.83rem; font-weight: 700; color: var(--gold);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .bypass-badge {
+      font-size: 0.68rem; padding: 2px 7px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08); color: var(--muted); font-weight: 600;
+    }
+    .bypass-badge.on { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+    .slider-row { display: flex; flex-direction: column; gap: 3px; }
+    .slider-labels { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); }
+    .slider-labels span:last-child { color: var(--cyan); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    input[type="number"] {
+      width: 78px; background: #0a0f1c; border: 1px solid rgba(245, 208, 97, 0.4);
+      border-radius: 6px; color: var(--gold); font-weight: 700; padding: 3px 6px; font-size: 0.82rem;
+    }
+    .voices-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+    .voice-card {
+      background: var(--card); border: 1px solid rgba(79, 209, 197, 0.35);
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+    }
+    .voice-card.muted { border-color: rgba(255, 255, 255, 0.08); opacity: 0.48; }
+    .v-head { display: flex; justify-content: space-between; align-items: center; }
+    .v-ratio { font-size: 0.83rem; font-weight: 700; color: var(--gold); }
+    .v-hz { font-size: 0.86rem; font-weight: 700; color: var(--cyan); }
+    .v-desc { font-size: 0.72rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>Меркаба &amp; Сверхгармоничные Структуры</h1>
+        <p>FM Хор «Ааа» • Космос 20.2 BPM • Glide • Noise • FX</p>
+      </div>
+      <button id="powerBtn" class="power-btn" type="button">▶ Включить звук</button>
+    </div>
+
+    <div class="bar">
+      <div class="bar-header">
+        <span class="bar-label">Строй, октава и Master BPM:</span>
+        <span class="effective-hz" id="effectiveF0Label">Шаг 1 • f₀: C (0 окт.) = 136.10 Гц</span>
+      </div>
+      <button class="chip active" data-base="136.10" type="button">136.10 Гц</button>
+      <button class="chip" data-base="216.00" type="button">216.00 Гц</button>
+      <button class="chip" data-base="256.00" type="button">256.00 Гц</button>
+      <button class="chip" data-base="432.00" type="button">432.00 Гц</button>
+      <button class="oct-btn" data-oct="-1" type="button">-1 окт.</button>
+      <button class="oct-btn active" data-oct="0" type="button">0 окт.</button>
+      <button class="oct-btn" data-oct="1" type="button">+1 окт.</button>
+      <span style="flex:1"></span>
+      <span class="bar-label">BPM:</span>
+      <input type="number" id="masterBpmNum" min="0.01" max="180" step="0.1" value="20.2" />
+    </div>
+
+    <div class="bar">
+      <div class="bar-header">
+        <span class="bar-label">Секвенсор 8 тональностей:</span>
+        <button id="seqToggleBtn" class="toggle-pill active" type="button">Секвенсор: ВКЛ</button>
+      </div>
+      <div class="seq-grid" id="seqGrid"></div>
+      <div style="width:100%; display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+        <button class="seq-preset-btn" data-prog="0,7,7,5,5,3,2,0" type="button">Космос (Дефолт)</button>
+        <button class="seq-preset-btn" data-prog="0,9,5,7,0,4,5,7" type="button">Небесный круг</button>
+        <button class="seq-preset-btn" data-prog="0,0,5,5,7,7,0,0" type="button">Кварто-квинтовый</button>
+        <button class="seq-preset-btn" data-prog="0,2,4,6,8,10,8,4" type="button">Целотонный подъём</button>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="bar-label" style="width:100%;">Базовые 3D эталоны:</div>
+      <button class="shape-btn" data-shape="tetrahedron" type="button">Тетраэдр</button>
+      <button class="shape-btn active" data-shape="merkaba" type="button">★ Меркаба (Дефолт)</button>
+      <button class="shape-btn" data-shape="cuboctahedron" type="button">Кубооктаэдр</button>
+
+      <div class="bar-label" style="width:100%; margin-top:4px;">Платоновы и Архимедовы чистые проекции:</div>
+      <button class="shape-btn platonic" data-shape="icosahedronPure" type="button">Икосаэдр (8:5)</button>
+      <button class="shape-btn platonic" data-shape="dodecahedronPure" type="button">Додекаэдр (9:8)</button>
+      <button class="shape-btn platonic" data-shape="truncOcta" type="button">Усеч. Октаэдр (5:4)</button>
+
+      <div class="bar-label" style="width:100%; margin-top:4px;">Кристаллические обертоновые решётки:</div>
+      <button class="shape-btn lattice" data-shape="lattice4568910" type="button">Решётка 4:5:6:8:9:10</button>
+      <button class="shape-btn lattice" data-shape="lattice68912" type="button">Решётка 6:8:9:12</button>
+
+      <div class="bar-label" style="width:100%; margin-top:4px;">Сакральные пентатонические и пифагорейские:</div>
+      <button class="shape-btn sacred" data-shape="pythagoreanSphere" type="button">Пифагорейская сфера</button>
+      <button class="shape-btn sacred" data-shape="celestialPentatonic" type="button">Небесная пентатоника</button>
+    </div>
+
+    <div class="bar">
+      <div class="bar-label" style="width:100%;">Форма волны / Тембр аккорда:</div>
+      <button class="wave-btn" data-wave="sine" type="button">Sine</button>
+      <button class="wave-btn" data-wave="triangle" type="button">Triangle</button>
+      <button class="wave-btn" data-wave="sawtooth" type="button">Saw</button>
+      <button class="wave-btn" data-wave="square" type="button">Square</button>
+      <button class="wave-btn" data-wave="halfSquare" type="button">Half-Square</button>
+      <button class="wave-btn" data-wave="peakSquare" type="button">Peak-Square</button>
+      <button class="wave-btn active" data-wave="fmChoir" type="button">✨ FM Хор «Ааа»</button>
+    </div>
+    <div class="box">
+      <div class="box-title">
+        <span>ADSR Огибающая непрерывного аккорда</span>
+        <span style="font-size:0.74rem; color:var(--cyan);">Sustain без затухания</span>
+      </div>
+      <div class="grid-4">
+        <div class="slider-row">
+          <div class="slider-labels"><span>Attack (A)</span><span id="attVal">0.18с</span></div>
+          <input type="range" id="attSlider" min="0.02" max="4.0" step="0.02" value="0.18" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Decay (D)</span><span id="decVal">3.15с</span></div>
+          <input type="range" id="decSlider" min="0.05" max="5.0" step="0.05" value="3.15" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Sustain (S)</span><span id="susVal">78%</span></div>
+          <input type="range" id="susSlider" min="0.1" max="1.0" step="0.01" value="0.78" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Release (R)</span><span id="relVal">1.10с</span></div>
+          <input type="range" id="relSlider" min="0.1" max="6.0" step="0.05" value="1.10" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title"><span>Двойное 4D-вращение и баланс аккорда</span></div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Стерео вращение 4D</span><span id="rotVal">81%</span></div>
+          <input type="range" id="rotSlider" min="0" max="1" step="0.01" value="0.81" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Громкость аккорда</span><span id="droneVolVal">20%</span></div>
+          <input type="range" id="droneVolSlider" min="0" max="1" step="0.01" value="0.20" />
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-title">
+          <span>Орбитальная мелодия + Pitch Glide</span>
+          <button id="melodyBtn" class="toggle-pill active" type="button">Мелодия: ВКЛ</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+          <span class="bar-label">Окт:</span>
+          <button class="rhythm-btn" data-moct="1" type="button">+1</button>
+          <button class="rhythm-btn active" data-moct="2" type="button">+2</button>
+          <button class="rhythm-btn" data-moct="3" type="button">+3</button>
+          <span class="bar-label" style="margin-left:4px;">Размер:</span>
+          <button class="rhythm-btn" data-div="1" type="button">1/4</button>
+          <button class="rhythm-btn" data-div="0.5" type="button">1/8</button>
+          <button class="rhythm-btn active" data-div="0.25" type="button">1/16</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+          <span class="bar-label">Грув:</span>
+          <button class="rhythm-btn" data-feel="1" type="button">Норм</button>
+          <button class="rhythm-btn active" data-feel="1.5" type="button">Dotted</button>
+          <button class="rhythm-btn" data-feel="0.6667" type="button">Триоль</button>
+          <span style="flex:1"></span>
+          <button id="glideBtn" class="toggle-pill active" type="button">Glide: ВКЛ</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Степень Pitch Glide</span><span id="glideVal">0.16 с</span></div>
+          <input type="range" id="glideSlider" min="0.01" max="0.8" step="0.01" value="0.16" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Громкость орбиты</span><span id="melodyVolVal">32%</span></div>
+          <input type="range" id="melodyVolSlider" min="0" max="1" step="0.01" value="0.32" />
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="box bypassed" id="noiseBox">
+        <div class="box-title">
+          <span>Генератор атмосферного шума</span>
+          <span class="bypass-badge" id="noiseBadge">ВЫКЛ (0%)</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="delay-btn active" data-noisetype="pink" type="button">Розовый шум</button>
+          <button class="delay-btn" data-noisetype="white" type="button">Белый шум</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>High-Pass срез (низ)</span><span id="noiseHpVal">320 Гц</span></div>
+          <input type="range" id="noiseHpSlider" min="40" max="4000" step="10" value="320" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Low-Pass срез (верх)</span><span id="noiseLpVal">2800 Гц</span></div>
+          <input type="range" id="noiseLpSlider" min="200" max="12000" step="20" value="2800" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Микс шума (0% = выкл.)</span><span id="noiseMixVal">0%</span></div>
+          <input type="range" id="noiseMixSlider" min="0" max="0.5" step="0.01" value="0" />
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-title"><span>Мастер Low-Pass Фильтр аккорда</span></div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Частота среза (Cutoff)</span><span id="lpfFreqVal">2200 Гц</span></div>
+          <input type="range" id="lpfFreqSlider" min="150" max="8000" step="10" value="2200" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Резонанс (Q)</span><span id="lpfQVal">2.5</span></div>
+          <input type="range" id="lpfQSlider" min="0.5" max="12" step="0.1" value="2.5" />
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="box" id="delayBox">
+        <div class="box-title">
+          <span>Стерео-Дилей (Эхо)</span>
+          <span class="bypass-badge on" id="delayBadge">АКТИВЕН</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          <button class="delay-btn active" data-delay="cathedral" type="button">Космос-эхо (0.85с)</button>
+          <button class="delay-btn" data-delay="golden" type="button">Золотой φ (0.618с)</button>
+          <button class="delay-btn" data-delay="triplet" type="button">Триоль (0.375с)</button>
+          <button class="delay-btn" data-delay="mirror" type="button">Зеркало (0.25с)</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Микс дилея (0% = выкл.)</span><span id="delayMixVal">38%</span></div>
+          <input type="range" id="delayMixSlider" min="0" max="0.9" step="0.01" value="0.38" />
+        </div>
+      </div>
+
+      <div class="box" id="revBox">
+        <div class="box-title">
+          <span>Реверб Big Hall</span>
+          <span class="bypass-badge on" id="revBadge">АКТИВЕН</span>
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Размер и хвост зала</span><span id="revDecayVal">84%</span></div>
+          <input type="range" id="revDecaySlider" min="0.2" max="0.94" step="0.02" value="0.84" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels"><span>Микс реверба (0% = выкл.)</span><span id="revMixVal">48%</span></div>
+          <input type="range" id="revMixSlider" min="0" max="0.95" step="0.01" value="0.48" />
+        </div>
+      </div>
+    </div>
+
+    <div class="voices-grid" id="voicesGrid"></div>
+  </div>
+  <script>
+    const NOTES = [
+      { name: "C",  semi: 0 },  { name: "C#", semi: 1 },  { name: "D",  semi: 2 },
+      { name: "D#", semi: 3 },  { name: "E",  semi: 4 },  { name: "F",  semi: 5 },
+      { name: "F#", semi: 6 },  { name: "G",  semi: 7 },  { name: "G#", semi: 8 },
+      { name: "A",  semi: 9 },  { name: "A#", semi: 10 }, { name: "B",  semi: 11 }
+    ];
+
+    const SHAPES = {
+      tetrahedron: { ratios: [ {l:"1:1", v:1, d:"Вершина"}, {l:"4:3", v:4/3, d:"Кварта"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"2:1", v:2, d:"Октава"} ] },
+      merkaba: { ratios: [ {l:"1:1", v:1, d:"Центр"}, {l:"4:3", v:4/3, d:"Кварта"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"5:3", v:5/3, d:"Б. секста"}, {l:"2:1", v:2, d:"Октава"} ] },
+      cuboctahedron: { ratios: [ {l:"1:1", v:1, d:"Вектор"}, {l:"5:4", v:5/4, d:"Б. терция"}, {l:"4:3", v:4/3, d:"Кварта"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"2:1", v:2, d:"Октава"} ] },
+      icosahedronPure: { ratios: [ {l:"1:1", v:1, d:"Ось"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"8:5", v:8/5, d:"М. секста"}, {l:"2:1", v:2, d:"Октава"} ] },
+      dodecahedronPure: { ratios: [ {l:"1:1", v:1, d:"Грань"}, {l:"9:8", v:9/8, d:"Тон 9:8"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"2:1", v:2, d:"Октава"} ] },
+      truncOcta: { ratios: [ {l:"1:1", v:1, d:"База"}, {l:"5:4", v:5/4, d:"Терция"}, {l:"3:2", v:3/2, d:"Квинта"}, {l:"2:1", v:2, d:"Октава"} ] },
+      lattice4568910: { ratios: [ {l:"1:1", v:1, d:"4-й об."}, {l:"5:4", v:5/4, d:"5-й об."}, {l:"3:2", v:3/2, d:"6-й об."}, {l:"2:1", v:2, d:"8-й об."}, {l:"9:4", v:9/4, d:"9-й об."}, {l:"5:2", v:5/2, d:"10-й об."} ] },
+      lattice68912: { ratios: [ {l:"1:1", v:1, d:"6-й об."}, {l:"4:3", v:4/3, d:"8-й об."}, {l:"3:2", v:3/2, d:"9-й об."}, {l:"2:1", v:2, d:"12-й об."} ] },
+      pythagoreanSphere: { ratios: [ {l:"1:1", v:1, d:"Единица"}, {l:"9:8", v:9/8, d:"9:8"}, {l:"3:2", v:3/2, d:"3:2"}, {l:"27:16", v:27/16, d:"Пиф. секста"}, {l:"2:1", v:2, d:"Октава"} ] },
+      celestialPentatonic: { ratios: [ {l:"1:1", v:1, d:"I"}, {l:"9:8", v:9/8, d:"II"}, {l:"5:4", v:5/4, d:"III"}, {l:"3:2", v:3/2, d:"V"}, {l:"5:3", v:5/3, d:"VI"}, {l:"2:1", v:2, d:"VIII"} ] }
+    };
+
+    const DELAY_PRESETS = {
+      cathedral: { timeL: 0.850, timeR: 0.640, fb: 0.56 },
+      golden:    { timeL: 0.618, timeR: 0.382, fb: 0.48 },
+      triplet:   { timeL: 0.375, timeR: 0.500, fb: 0.44 },
+      mirror:    { timeL: 0.250, timeR: 0.255, fb: 0.38 }
+    };
+
+    let baseStandard = 136.10, octaveShift = 0, currentShape = "merkaba", currentWave = "fmChoir";
+    let isOn = false, melodyOn = true, seqOn = true;
+    let seqSteps =;
+    let currentStep = 0, enabledVoices = [true, true, true, true, true, true];
+    let melodyOctave = 2, melodyDiv = 0.25, melodyFeel = 1.5, glideOn = true, lastMelodyFreq = null, noiseType = "pink";
+    let ctx = null, masterGain = null, chordEnvGain = null, droneBus = null, melodyBus = null, lpFilter = null;
+    let delaySend = null, delayL = null, delayR = null, delayFbL = null, delayFbR = null, delayWet = null, delayConnected = false;
+    let revSend = null, hallWet = null, hallFbs = [], revConnected = false;
+    let noiseNode = null, noiseHp = null, noiseLp = null, noiseGain = null, noiseBuffers = {};
+    let activeOscs = [], customWaves = {}, rotAngle = 0, lastTime = performance.now(), seqTimer = null, melodyTimer = null;
+    function getEffectiveF0() {
+      return baseStandard * Math.pow(2, (seqSteps[currentStep] / 12) + octaveShift);
+    }
+
+    function getMasterBpm() {
+      const val = parseFloat(document.getElementById("masterBpmNum").value);
+      return isNaN(val) ? 20.2 : Math.min(180, Math.max(0.01, val));
+    }
+
+    function buildCustomWaves() {
+      if (!ctx || customWaves.halfSquare) return;
+      const nHarm = 24;
+      const realHalf = new Float32Array(nHarm), imagHalf = new Float32Array(nHarm);
+      for (let k = 1; k < nHarm; k++) imagHalf[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25);
+      customWaves.halfSquare = ctx.createPeriodicWave(realHalf, imagHalf);
+
+      const realPeak = new Float32Array(nHarm), imagPeak = new Float32Array(nHarm);
+      for (let k = 1; k < nHarm; k++) if (k % 2 === 1) imagPeak[k] = (1 / Math.sqrt(k)) * 0.85;
+      customWaves.peakSquare = ctx.createPeriodicWave(realPeak, imagPeak);
+    }
+
+    function buildNoiseBuffers() {
+      if (!ctx || noiseBuffers.white) return;
+      const sr = ctx.sampleRate, len = sr * 3;
+      const wBuf = ctx.createBuffer(1, len, sr), wData = wBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) wData[i] = Math.random() * 2 - 1;
+      noiseBuffers.white = wBuf;
+
+      const pBuf = ctx.createBuffer(1, len, sr), pData = pBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520; b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+        pData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.08;
+        b6 = w * 0.115926;
+      }
+      noiseBuffers.pink = pBuf;
+    }
+    function initAudio() {
+      if (ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      buildCustomWaves();
+      buildNoiseBuffers();
+
+      masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.9, now);
+      masterGain.connect(ctx.destination);
+
+      lpFilter = ctx.createBiquadFilter();
+      lpFilter.type = "lowpass";
+      lpFilter.frequency.setValueAtTime(parseFloat(document.getElementById("lpfFreqSlider").value), now);
+      lpFilter.Q.setValueAtTime(parseFloat(document.getElementById("lpfQSlider").value), now);
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.setValueAtTime(0.85, now);
+      lpFilter.connect(dryGain);
+      dryGain.connect(masterGain);
+
+      delaySend = ctx.createGain();
+      delayL = ctx.createDelay(2.0); delayR = ctx.createDelay(2.0);
+      delayFbL = ctx.createGain(); delayFbR = ctx.createGain();
+      delayWet = ctx.createGain();
+      const merger = ctx.createChannelMerger(2);
+
+      const p = DELAY_PRESETS.cathedral;
+      delayL.delayTime.setValueAtTime(p.timeL, now); delayR.delayTime.setValueAtTime(p.timeR, now);
+      delayFbL.gain.setValueAtTime(p.fb, now); delayFbR.gain.setValueAtTime(p.fb, now);
+
+      delaySend.connect(delayL); delaySend.connect(delayR);
+      delayL.connect(delayFbL); delayFbL.connect(delayR);
+      delayR.connect(delayFbR); delayFbR.connect(delayL);
+      delayL.connect(merger, 0, 0); delayR.connect(merger, 0, 1);
+      merger.connect(delayWet);
+
+      revSend = ctx.createGain();
+      hallWet = ctx.createGain();
+      const hallTimes = [0.053, 0.071, 0.089, 0.107];
+      const decayVal = parseFloat(document.getElementById("revDecaySlider").value);
+      hallFbs = [];
+
+      hallTimes.forEach((t) => {
+        const d = ctx.createDelay(0.5), fb = ctx.createGain(), damp = ctx.createBiquadFilter();
+        damp.type = "lowpass"; damp.frequency.setValueAtTime(2800, now);
+        d.delayTime.setValueAtTime(t, now); fb.gain.setValueAtTime(decayVal, now);
+        revSend.connect(d); d.connect(damp); damp.connect(fb); fb.connect(d); damp.connect(hallWet);
+        hallFbs.push(fb);
+      });
+
+      noiseHp = ctx.createBiquadFilter(); noiseHp.type = "highpass";
+      noiseHp.frequency.setValueAtTime(parseFloat(document.getElementById("noiseHpSlider").value), now);
+      noiseLp = ctx.createBiquadFilter(); noiseLp.type = "lowpass";
+      noiseLp.frequency.setValueAtTime(parseFloat(document.getElementById("noiseLpSlider").value), now);
+      noiseGain = ctx.createGain(); noiseGain.gain.setValueAtTime(0, now);
+      noiseHp.connect(noiseLp); noiseLp.connect(noiseGain); noiseGain.connect(masterGain);
+
+      chordEnvGain = ctx.createGain(); chordEnvGain.gain.setValueAtTime(0.00001, now);
+      droneBus = ctx.createGain();
+      droneBus.gain.setValueAtTime(parseFloat(document.getElementById("droneVolSlider").value), now);
+      chordEnvGain.connect(droneBus); droneBus.connect(lpFilter);
+
+      melodyBus = ctx.createGain();
+      melodyBus.gain.setValueAtTime(parseFloat(document.getElementById("melodyVolSlider").value), now);
+      melodyBus.connect(lpFilter);
+
+      updateFxRouting();
+      rebuildVoices();
+    }
+    function updateFxRouting() {
+      const dMix = parseFloat(document.getElementById("delayMixSlider").value);
+      const rMix = parseFloat(document.getElementById("revMixSlider").value);
+      const nMix = parseFloat(document.getElementById("noiseMixSlider").value);
+
+      document.getElementById("delayBox").classList.toggle("bypassed", dMix === 0);
+      const dBadge = document.getElementById("delayBadge");
+      dBadge.classList.toggle("on", dMix > 0); dBadge.textContent = dMix > 0 ? "АКТИВЕН" : "ВЫКЛ (0%)";
+
+      document.getElementById("revBox").classList.toggle("bypassed", rMix === 0);
+      const rBadge = document.getElementById("revBadge");
+      rBadge.classList.toggle("on", rMix > 0); rBadge.textContent = rMix > 0 ? "АКТИВЕН" : "ВЫКЛ (0%)";
+
+      document.getElementById("noiseBox").classList.toggle("bypassed", nMix === 0);
+      const nBadge = document.getElementById("noiseBadge");
+      nBadge.classList.toggle("on", nMix > 0); nBadge.textContent = nMix > 0 ? "АКТИВЕН" : "ВЫКЛ (0%)";
+
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (dMix > 0) {
+        if (!delayConnected) {
+          lpFilter.connect(delaySend); delayWet.connect(masterGain);
+          if (revConnected) delayWet.connect(revSend);
+          delayConnected = true;
+        }
+        delayWet.gain.setTargetAtTime(dMix, now, 0.04);
+      } else if (delayConnected) {
+        try { lpFilter.disconnect(delaySend); delayWet.disconnect(); } catch (e) {}
+        delayConnected = false;
+      }
+
+      if (rMix > 0) {
+        if (!revConnected) {
+          lpFilter.connect(revSend);
+          if (delayConnected) delayWet.connect(revSend);
+          if (nMix > 0 && noiseGain) noiseGain.connect(revSend);
+          hallWet.connect(masterGain);
+          revConnected = true;
+        }
+        hallWet.gain.setTargetAtTime(rMix, now, 0.04);
+      } else if (revConnected) {
+        try {
+          lpFilter.disconnect(revSend); delayWet.disconnect(revSend);
+          if (noiseGain) noiseGain.disconnect(revSend);
+          hallWet.disconnect(masterGain);
+        } catch (e) {}
+        revConnected = false;
+      }
+
+      if (nMix > 0 && isOn) {
+        if (!noiseNode) {
+          noiseNode = ctx.createBufferSource();
+          noiseNode.buffer = noiseBuffers[noiseType];
+          noiseNode.loop = true;
+          noiseNode.connect(noiseHp);
+          if (revConnected) noiseGain.connect(revSend);
+          noiseNode.start(now);
+        }
+        noiseGain.gain.setTargetAtTime(nMix, now, 0.04);
+      } else if (noiseNode) {
+        try { noiseNode.stop(now); noiseNode.disconnect(); } catch (e) {}
+        noiseNode = null;
+        noiseGain.gain.setValueAtTime(0, now);
+      }
+    }
+
+    function triggerChordAttack() {
+      if (!ctx || !chordEnvGain) return;
+      const now = ctx.currentTime;
+      const att = parseFloat(document.getElementById("attSlider").value);
+      const dec = parseFloat(document.getElementById("decSlider").value);
+      const sus = parseFloat(document.getElementById("susSlider").value);
+      chordEnvGain.gain.cancelScheduledValues(now);
+      chordEnvGain.gain.setValueAtTime(Math.max(0.0001, chordEnvGain.gain.value), now);
+      chordEnvGain.gain.linearRampToValueAtTime(1.0, now + att);
+      chordEnvGain.gain.linearRampToValueAtTime(sus, now + att + dec);
+    }
+
+    function triggerChordRelease() {
+      if (!ctx || !chordEnvGain) return;
+      const now = ctx.currentTime;
+      const rel = parseFloat(document.getElementById("relSlider").value);
+      chordEnvGain.gain.cancelScheduledValues(now);
+      chordEnvGain.gain.setValueAtTime(Math.max(0.0001, chordEnvGain.gain.value), now);
+      chordEnvGain.gain.exponentialRampToValueAtTime(0.00001, now + rel);
+    }
+    function rebuildVoices() {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      activeOscs.forEach(v => {
+        try {
+          v.gain.gain.setTargetAtTime(0.00001, now, 0.03);
+          v.osc.stop(now + 0.12);
+          if (v.modOsc) v.modOsc.stop(now + 0.12);
+          if (v.vibratoOsc) v.vibratoOsc.stop(now + 0.12);
+        } catch (e) {}
+      });
+      activeOscs = [];
+
+      const f0 = getEffectiveF0();
+      const shape = SHAPES[currentShape];
+      const waveGainScale = (currentWave === "sawtooth" || currentWave === "square") ? 0.45 :
+                            (currentWave === "peakSquare" || currentWave === "halfSquare") ? 0.65 : 1.0;
+
+      shape.ratios.forEach((r, idx) => {
+        const freq = f0 * r.v;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        let modOsc = null, modGain = null, vibratoOsc = null;
+
+        if (currentWave === "fmChoir") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
+          modOsc = ctx.createOscillator(); modOsc.type = "sine"; modOsc.frequency.setValueAtTime(freq * 2, now);
+          modGain = ctx.createGain(); modGain.gain.setValueAtTime(freq * 0.55, now);
+          modOsc.connect(modGain); modGain.connect(osc.frequency);
+
+          vibratoOsc = ctx.createOscillator(); vibratoOsc.type = "sine";
+          vibratoOsc.frequency.setValueAtTime(5.1 + idx * 0.18, now);
+          const vibGain = ctx.createGain(); vibGain.gain.setValueAtTime(freq * 0.006, now);
+          vibratoOsc.connect(vibGain); vibGain.connect(osc.frequency);
+
+          const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.setValueAtTime(730, now); f1.Q.setValueAtTime(3.2, now);
+          const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.setValueAtTime(1090, now); f2.Q.setValueAtTime(4.0, now);
+          const bodyPass = ctx.createBiquadFilter(); bodyPass.type = "lowpass"; bodyPass.frequency.setValueAtTime(600, now);
+
+          osc.connect(f1); osc.connect(f2); osc.connect(bodyPass);
+          f1.connect(gain); f2.connect(gain); bodyPass.connect(gain);
+          modOsc.start(now); vibratoOsc.start(now);
+        } else if (currentWave === "halfSquare" || currentWave === "peakSquare") {
+          osc.setPeriodicWave(customWaves[currentWave]); osc.frequency.setValueAtTime(freq, now); osc.connect(gain);
+        } else {
+          osc.type = currentWave; osc.frequency.setValueAtTime(freq, now); osc.connect(gain);
+        }
+
+        const baseAmp = (0.24 / Math.sqrt(shape.ratios.length)) * waveGainScale;
+        gain.gain.setValueAtTime(enabledVoices[idx] ? baseAmp : 0.00001, now);
+
+        if (panner) { gain.connect(panner); panner.connect(chordEnvGain); }
+        else { gain.connect(chordEnvGain); }
+
+        osc.start(now);
+        activeOscs.push({ osc, modOsc, modGain, vibratoOsc, gain, panner, baseAmp, ratio: r.v });
+      });
+    }
+
+    function updateFrequencies() {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const f0 = getEffectiveF0();
+      activeOscs.forEach((v, idx) => {
+        const freq = f0 * v.ratio;
+        v.osc.frequency.setTargetAtTime(freq, now, 0.04);
+        if (v.modOsc && v.modGain) {
+          v.modOsc.frequency.setTargetAtTime(freq * 2, now, 0.04);
+          v.modGain.gain.setTargetAtTime(freq * 0.55, now, 0.04);
+        }
+        v.gain.gain.setTargetAtTime(enabledVoices[idx] ? v.baseAmp : 0.00001, now, 0.05);
+      });
+    }
+    function startSequencer() {
+      if (seqTimer) clearInterval(seqTimer);
+      const bpm = getMasterBpm();
+      const beatsPerStep = bpm < 10 ? 1 : 4;
+      seqTimer = setInterval(() => {
+        if (!isOn || !seqOn) return;
+        currentStep = (currentStep + 1) % 8;
+        renderSequencer(); renderVoices(); updateFrequencies();
+      }, (60000 / bpm) * beatsPerStep);
+    }
+
+    function triggerMelodyNote() {
+      if (!ctx || !isOn || !melodyOn) return;
+      const shape = SHAPES[currentShape];
+      let pool = shape.ratios.filter((_, idx) => enabledVoices[idx]);
+      if (pool.length === 0) pool = shape.ratios;
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      let targetFreq = getEffectiveF0() * chosen.v * Math.pow(2, melodyOctave);
+      while (targetFreq > 2600) targetFreq /= 2;
+
+      const now = ctx.currentTime;
+      const stepSec = (60 / Math.max(20, getMasterBpm())) * melodyDiv * melodyFeel;
+      const dur = Math.min(2.6, Math.max(0.28, stepSec * 1.45));
+
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "triangle";
+
+      if (glideOn && lastMelodyFreq !== null) {
+        const glideTime = parseFloat(document.getElementById("glideSlider").value);
+        osc.frequency.setValueAtTime(lastMelodyFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(targetFreq, now + Math.min(glideTime, dur * 0.85));
+      } else {
+        osc.frequency.setValueAtTime(targetFreq, now);
+      }
+      lastMelodyFreq = targetFreq;
+
+      const amp = 0.15 / Math.sqrt(melodyOctave);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(amp, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(g); g.connect(melodyBus);
+      osc.start(now); osc.stop(now + dur + 0.05);
+    }
+
+    function startMelody() {
+      if (melodyTimer) clearInterval(melodyTimer);
+      const intervalMs = (60000 / Math.max(15, getMasterBpm())) * melodyDiv * melodyFeel;
+      melodyTimer = setInterval(() => { if (isOn && melodyOn) triggerMelodyNote(); }, intervalMs);
+    }
+
+    function tick4D(nowMs) {
+      requestAnimationFrame(tick4D);
+      const dt = (nowMs - lastTime) * 0.001; lastTime = nowMs;
+      if (!ctx || !isOn || activeOscs.length === 0) return;
+      const rotAmount = parseFloat(document.getElementById("rotSlider").value);
+      if (rotAmount === 0) return;
+      rotAngle += dt * (rotAmount * 0.35) * Math.PI * 2;
+      const now = ctx.currentTime;
+      activeOscs.forEach((v, idx) => {
+        if (!enabledVoices[idx]) return;
+        if (v.panner) v.panner.pan.setTargetAtTime(Math.sin(rotAngle + idx * 1.1) * (0.8 * rotAmount), now, 0.05);
+        const breathe = (1 - 0.22 * rotAmount) + (0.22 * rotAmount) * Math.cos(rotAngle * 0.618 + idx * 0.7);
+        v.gain.gain.setTargetAtTime(v.baseAmp * breathe, now, 0.06);
+      });
+    }
+
+    function renderSequencer() {
+      const grid = document.getElementById("seqGrid"); grid.innerHTML = "";
+      seqSteps.forEach((semiVal, stepIdx) => {
+        const div = document.createElement("div");
+        div.className = "seq-step" + (stepIdx === currentStep ? " current" : "");
+        const opts = NOTES.map(n => `<option value="${n.semi}" ${n.semi === semiVal ? "selected" : ""}>${n.name}</option>`).join("");
+        div.innerHTML = `<span class="step-num">Шаг ${stepIdx + 1}</span><select class="step-select">${opts}</select>`;
+        div.querySelector("select").addEventListener("change", (e) => {
+          seqSteps[stepIdx] = parseInt(e.target.value, 10); currentStep = stepIdx;
+          renderSequencer(); renderVoices(); updateFrequencies();
+        });
+        div.addEventListener("click", (e) => {
+          if (e.target.tagName !== "SELECT") { currentStep = stepIdx; renderSequencer(); renderVoices(); updateFrequencies(); }
+        });
+        grid.appendChild(div);
+      });
+    }
+
+    function renderVoices() {
+      const f0 = getEffectiveF0(), noteName = NOTES[seqSteps[currentStep]].name;
+      const octText = octaveShift === 0 ? "0 окт." : (octaveShift > 0 ? "+1 окт." : "-1 окт.");
+      document.getElementById("effectiveF0Label").textContent = `Шаг ${currentStep + 1} • f₀: ${noteName} (${octText}) = ${f0.toFixed(2)} Гц`;
+      const grid = document.getElementById("voicesGrid"); grid.innerHTML = "";
+      SHAPES[currentShape].ratios.forEach((r, idx) => {
+        const card = document.createElement("div");
+        card.className = "voice-card" + (enabledVoices[idx] ? "" : " muted");
+        card.innerHTML = `<div class="v-head"><span class="v-ratio">${r.l}</span><span class="v-hz">${(f0 * r.v).toFixed(2)} Гц</span></div><div class="v-desc">${r.d}</div>`;
+        card.addEventListener("click", () => { enabledVoices[idx] = !enabledVoices[idx]; renderVoices(); updateFrequencies(); });
+        grid.appendChild(card);
+      });
+    }
+    document.getElementById("powerBtn").addEventListener("click", async () => {
+      initAudio(); if (ctx.state !== "running") await ctx.resume();
+      isOn = !isOn;
+      const btn = document.getElementById("powerBtn");
+      btn.classList.toggle("active", isOn);
+      btn.textContent = isOn ? "❚❚ Выключить звук" : "▶ Включить звук";
+      if (isOn) { updateFrequencies(); triggerChordAttack(); updateFxRouting(); startSequencer(); startMelody(); if (melodyOn) triggerMelodyNote(); }
+      else { triggerChordRelease(); updateFxRouting(); if (seqTimer) clearInterval(seqTimer); if (melodyTimer) clearInterval(melodyTimer); }
+    });
+
+    document.getElementById("masterBpmNum").addEventListener("input", () => { if (isOn) { startSequencer(); startMelody(); } });
+    document.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active")); btn.classList.add("active");
+      baseStandard = parseFloat(btn.dataset.base); renderVoices(); updateFrequencies();
+    }));
+    document.querySelectorAll(".oct-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".oct-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      octaveShift = parseInt(btn.dataset.oct, 10); renderVoices(); updateFrequencies();
+    }));
+    document.querySelectorAll(".shape-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".shape-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      currentShape = btn.dataset.shape; enabledVoices = [true, true, true, true, true, true]; lastMelodyFreq = null; renderVoices(); rebuildVoices();
+    }));
+    document.querySelectorAll(".wave-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".wave-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      currentWave = btn.dataset.wave; rebuildVoices();
+    }));
+    document.getElementById("seqToggleBtn").addEventListener("click", (e) => { seqOn = !seqOn; e.target.classList.toggle("active", seqOn); e.target.textContent = seqOn ? "Секвенсор: ВКЛ" : "Секвенсор: ВЫКЛ"; });
+    document.querySelectorAll(".seq-preset-btn").forEach(btn => btn.addEventListener("click", () => {
+      seqSteps = btn.dataset.prog.split(",").map(Number); currentStep = 0; renderSequencer(); renderVoices(); updateFrequencies();
+    }));
+    document.getElementById("attSlider").addEventListener("input", (e) => document.getElementById("attVal").textContent = `${parseFloat(e.target.value).toFixed(2)}с`);
+    document.getElementById("decSlider").addEventListener("input", (e) => document.getElementById("decVal").textContent = `${parseFloat(e.target.value).toFixed(2)}с`);
+    document.getElementById("susSlider").addEventListener("input", (e) => {
+      const s = parseFloat(e.target.value); document.getElementById("susVal").textContent = `${Math.round(s * 100)}%`;
+      if (isOn && chordEnvGain && ctx) chordEnvGain.gain.setTargetAtTime(s, ctx.currentTime, 0.05);
+    });
+    document.getElementById("relSlider").addEventListener("input", (e) => document.getElementById("relVal").textContent = `${parseFloat(e.target.value).toFixed(2)}с`);
+    document.getElementById("melodyBtn").addEventListener("click", (e) => { melodyOn = !melodyOn; e.target.classList.toggle("active", melodyOn); e.target.textContent = melodyOn ? "Мелодия: ВКЛ" : "Мелодия: ВЫКЛ"; });
+    document.getElementById("glideBtn").addEventListener("click", (e) => { glideOn = !glideOn; e.target.classList.toggle("active", glideOn); e.target.textContent = glideOn ? "Glide: ВКЛ" : "Glide: ВЫКЛ"; });
+    document.getElementById("glideSlider").addEventListener("input", (e) => document.getElementById("glideVal").textContent = `${parseFloat(e.target.value).toFixed(2)} с`);
+    document.querySelectorAll("[data-moct]").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-moct]").forEach(b => b.classList.remove("active")); btn.classList.add("active"); melodyOctave = parseInt(btn.dataset.moct, 10);
+    }));
+    document.querySelectorAll("[data-div]").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-div]").forEach(b => b.classList.remove("active")); btn.classList.add("active"); melodyDiv = parseFloat(btn.dataset.div); if (isOn) startMelody();
+    }));
+    document.querySelectorAll("[data-feel]").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-feel]").forEach(b => b.classList.remove("active")); btn.classList.add("active"); melodyFeel = parseFloat(btn.dataset.feel); if (isOn) startMelody();
+    }));
+    document.getElementById("melodyVolSlider").addEventListener("input", (e) => { const v = parseFloat(e.target.value); document.getElementById("melodyVolVal").textContent = `${Math.round(v * 100)}%`; if (melodyBus && ctx) melodyBus.gain.setTargetAtTime(v, ctx.currentTime, 0.04); });
+    document.getElementById("droneVolSlider").addEventListener("input", (e) => { const v = parseFloat(e.target.value); document.getElementById("droneVolVal").textContent = `${Math.round(v * 100)}%`; if (droneBus && ctx) droneBus.gain.setTargetAtTime(v, ctx.currentTime, 0.04); });
+    document.getElementById("rotSlider").addEventListener("input", (e) => document.getElementById("rotVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`);
+    document.querySelectorAll("[data-noisetype]").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-noisetype]").forEach(b => b.classList.remove("active")); btn.classList.add("active"); noiseType = btn.dataset.noisetype;
+      if (noiseNode && ctx) { try { noiseNode.stop(); noiseNode.disconnect(); } catch (e) {} noiseNode = null; updateFxRouting(); }
+    }));
+    document.getElementById("noiseHpSlider").addEventListener("input", (e) => { const f = parseFloat(e.target.value); document.getElementById("noiseHpVal").textContent = `${f} Гц`; if (noiseHp && ctx) noiseHp.frequency.setTargetAtTime(f, ctx.currentTime, 0.04); });
+    document.getElementById("noiseLpSlider").addEventListener("input", (e) => { const f = parseFloat(e.target.value); document.getElementById("noiseLpVal").textContent = `${f} Гц`; if (noiseLp && ctx) noiseLp.frequency.setTargetAtTime(f, ctx.currentTime, 0.04); });
+    document.getElementById("noiseMixSlider").addEventListener("input", (e) => { document.getElementById("noiseMixVal").textContent = `${Math.round(parseFloat(e.target.value) * 200)}%`; updateFxRouting(); });
+    document.getElementById("lpfFreqSlider").addEventListener("input", (e) => { const f = parseFloat(e.target.value); document.getElementById("lpfFreqVal").textContent = `${f} Гц`; if (lpFilter && ctx) lpFilter.frequency.setTargetAtTime(f, ctx.currentTime, 0.04); });
+    document.getElementById("lpfQSlider").addEventListener("input", (e) => { const q = parseFloat(e.target.value); document.getElementById("lpfQVal").textContent = q.toFixed(1); if (lpFilter && ctx) lpFilter.Q.setTargetAtTime(q, ctx.currentTime, 0.04); });
+    document.querySelectorAll(".delay-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".delay-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      const preset = DELAY_PRESETS[btn.dataset.delay];
+      if (delayL && ctx) { delayL.delayTime.setTargetAtTime(preset.timeL, ctx.currentTime, 0.08); delayR.delayTime.setTargetAtTime(preset.timeR, ctx.currentTime, 0.08); delayFbL.gain.setTargetAtTime(preset.fb, ctx.currentTime, 0.08); delayFbR.gain.setTargetAtTime(preset.fb, ctx.currentTime, 0.08); }
+    }));
+    document.getElementById("delayMixSlider").addEventListener("input", (e) => { document.getElementById("delayMixVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`; updateFxRouting(); });
+    document.getElementById("revDecaySlider").addEventListener("input", (e) => { const d = parseFloat(e.target.value); document.getElementById("revDecayVal").textContent = `${Math.round(d * 100)}%`; if (hallFbs.length && ctx) hallFbs.forEach(fb => fb.gain.setTargetAtTime(d, ctx.currentTime, 0.05)); });
+    document.getElementById("revMixSlider").addEventListener("input", (e) => { document.getElementById("revMixVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`; updateFxRouting(); });
+
+    renderSequencer(); renderVoices(); updateFxRouting(); requestAnimationFrame(tick4D);
+  </script>
+</body>
+</html>
