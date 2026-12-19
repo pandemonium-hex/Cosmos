@@ -414,7 +414,7 @@
 
       masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.9, now);
-      masterGain.connect(ctx.destination);
+      const limiter = ctx.createDynamicsCompressor(); limiter.threshold.setValueAtTime(-2.0, now); limiter.knee.setValueAtTime(6.0, now); limiter.ratio.setValueAtTime(20.0, now); limiter.attack.setValueAtTime(0.002, now); limiter.release.setValueAtTime(0.15, now); masterGain.connect(limiter); limiter.connect(ctx.destination);
 
       lpFilter = ctx.createBiquadFilter();
       lpFilter.type = "lowpass";
@@ -445,7 +445,7 @@
       revSend = ctx.createGain();
       hallWet = ctx.createGain();
       const hallTimes = [0.053, 0.071, 0.089, 0.107];
-      const decayVal = parseFloat(document.getElementById("revDecaySlider").value);
+      const decayVal = parseFloat(document.getElementById("revDecaySlider").value) * 0.78;
       hallFbs = [];
 
       hallTimes.forEach((t) => {
@@ -510,7 +510,7 @@
       if (rMix > 0) {
         if (!revConnected) {
           lpFilter.connect(revSend);
-          if (delayConnected) delayWet.connect(revSend);
+          
           if (nMix > 0 && noiseGain) noiseGain.connect(revSend);
           hallWet.connect(masterGain);
           revConnected = true;
@@ -803,7 +803,7 @@
       if (delayL && ctx) { delayL.delayTime.setTargetAtTime(preset.timeL, ctx.currentTime, 0.08); delayR.delayTime.setTargetAtTime(preset.timeR, ctx.currentTime, 0.08); delayFbL.gain.setTargetAtTime(preset.fb, ctx.currentTime, 0.08); delayFbR.gain.setTargetAtTime(preset.fb, ctx.currentTime, 0.08); }
     }));
     document.getElementById("delayMixSlider").addEventListener("input", (e) => { document.getElementById("delayMixVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`; updateFxRouting(); });
-    document.getElementById("revDecaySlider").addEventListener("input", (e) => { const d = parseFloat(e.target.value); document.getElementById("revDecayVal").textContent = `${Math.round(d * 100)}%`; if (hallFbs.length && ctx) hallFbs.forEach(fb => fb.gain.setTargetAtTime(d, ctx.currentTime, 0.05)); });
+    document.getElementById("revDecaySlider").addEventListener("input", (e) => { const d = parseFloat(e.target.value); document.getElementById("revDecayVal").textContent = `${Math.round(d * 100)}%`; if (hallFbs.length && ctx) hallFbs.forEach(fb => fb.gain.setTargetAtTime(d * 0.78, ctx.currentTime, 0.05)); });
     document.getElementById("revMixSlider").addEventListener("input", (e) => { document.getElementById("revMixVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`; updateFxRouting(); });
 
     renderSequencer(); renderVoices(); updateFxRouting(); requestAnimationFrame(tick4D);
